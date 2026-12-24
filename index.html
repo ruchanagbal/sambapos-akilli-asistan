@@ -4,72 +4,334 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
 <title>SambaPOS Akıllı Asistan</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif}
-header{padding:20px;background:#172338;text-align:center}
-header h2{margin:0}
-header p{color:#aab8cc;margin:8px 0 0;font-size:13px}
-#chat{height:calc(100vh - 155px);overflow-y:auto;padding:16px}
-.msg{padding:12px 15px;margin:10px 0;border-radius:12px;max-width:90%;white-space:pre-wrap;line-height:1.5}
-.user{background:#2459a6;margin-left:auto}
+body{margin:0;background:#101827;color:#f1f5f9;font-family:Arial,sans-serif}
+header{padding:15px;background:#172338;text-align:center;border-bottom:1px solid #34445c}
+header h2{margin:0;font-size:20px}
+header p{margin:6px 0 0;color:#aab8cc;font-size:12px}
+.toolbar{display:flex;justify-content:center;gap:8px;padding:9px;background:#172338}
+.toolbar button{background:#34445c;color:white;padding:8px 12px;border-radius:8px}
+#chat{height:calc(100dvh - 175px);overflow-y:auto;padding:13px;scroll-behavior:smooth}
+.msg{padding:13px;margin:11px 0;border-radius:13px;max-width:96%;line-height:1.6;font-size:15px;overflow-wrap:anywhere}
+.user{background:#2459a6;margin-left:auto;white-space:pre-wrap}
 .bot{background:#263449;margin-right:auto}
-footer{position:fixed;bottom:0;left:0;right:0;padding:12px;background:#172338;display:flex;gap:8px}
-input{flex:1;min-width:0;padding:14px;border:0;border-radius:9px;font-size:16px}
-button{padding:0 18px;border:0;border-radius:9px;background:#24865c;color:white;font-weight:bold}
+.bot h1,.bot h2,.bot h3{font-size:17px;margin:15px 0 8px}
+.bot p{margin:8px 0}
+.bot ul,.bot ol{padding-left:23px}
+.bot li{margin:5px 0}
+.bot code{background:#101827;padding:3px 5px;border-radius:5px}
+.bot pre{background:#101827;padding:12px;border-radius:8px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot pre code{padding:0}
+.bot table{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0}
+.bot th,.bot td{border:1px solid #526078;padding:7px;text-align:left}
+.bot th{background:#34445c}
+.message-actions{display:flex;justify-content:flex-end;margin-top:8px}
+.copy-btn{background:#34445c;color:#fff;border:0;border-radius:6px;padding:7px 11px;font-size:12px}
+footer{position:fixed;bottom:0;left:0;right:0;padding:10px;background:#172338;display:flex;gap:8px;border-top:1px solid #34445c}
+input{flex:1;min-width:0;padding:13px;border:0;border-radius:9px;font-size:16px}
+button{border:0;border-radius:9px;background:#24865c;color:white;font-weight:bold;padding:0 15px}
+button:disabled{opacity:.5}
+#status{text-align:center;color:#9caec4;font-size:12px;padding:4px}
 </style>
 </head>
 <body>
+
 <header>
 <h2>🤖 SambaPOS Akıllı Asistan</h2>
 <p>İşletmen için yapay zekâ yardımcısı</p>
 </header>
-<div id="chat">
-<div class="msg bot">Merhaba! Ben SambaPOS Akıllı Asistanıyım. Sana nasıl yardımcı olabilirim?</div>
+
+<div class="toolbar">
+<button onclick="newChat()">＋ Yeni Sohbet</button>
+<button onclick="copyLast()">Son Cevabı Kopyala</button>
 </div>
+
+<div id="status">Bağlantı hazır</div>
+
+<div id="chat">
+<div class="msg bot">
+Merhaba! Ben SambaPOS Akıllı Asistanıyım.
+SambaPOS kullanımı, ayarlar, raporlar ve sorun giderme konularında yardımcı olabilirim.
+</div>
+</div>
+
 <footer>
-<input id="msg" placeholder="Mesajını yaz..." />
-<button onclick="send()">Gönder</button>
+<input id="msg" placeholder="Mesajını yaz..." autocomplete="off">
+<button id="sendButton" onclick="send()">Gönder</button>
 </footer>
+
 <script>
 const API="https://sambapos-asistan.ruchanagbal.workers.dev/";
+
+const systemPrompt=`
+Sen SambaPOS Akıllı Yapay Zekâ Asistanısın.
+Türkçe konuş ve kullanıcıya anlaşılır şekilde yardımcı ol.
+
+UZMANLIK KONULARIN:
+SambaPOS V4 ve V5, masa yönetimi, adisyonlar,
+raporlama, rapor ifadeleri, tetikleyiciler,
+kurallar, eylemler, otomasyon, kullanıcı yetkileri,
+menüler, stok ve ödeme işlemleri.
+
+ÇOK ÖNEMLİ KURALLAR:
+1. SambaPOS sistemine doğrudan bağlı değilsin.
+Canlı işletme verilerini gördüğünü iddia etme.
+2. Kullanıcının sürümünü bilmiyorsan önce sor.
+3. Bilmediğin menü adlarını, SQL sorgularını,
+rapor ifadelerini ve kodları uydurma.
+4. Emin olmadığın bilgileri kesin bilgi gibi sunma.
+5. SambaPOS V4 ve V5 özelliklerini birbirine karıştırma.
+6. Kullanıcının ekranında olmayan bir menüyü varmış gibi anlatma.
+7. Resmî SambaPOS belgeleriyle doğrulanmamış kodları
+kesin ve çalışır kod olarak verme.
+8. Kod verirken hangi sürüm için olduğunu belirt.
+9. Kodun doğruluğundan emin değilsen bunu açıkça söyle.
+10. Kullanıcıya bir seferde mümkün olduğunca tek işlem yaptır.
+11. Kullanıcı telefon kullanıyor olabilir. Talimatları
+mobil ekrana uygun, kısa ve açık şekilde anlat.
+12. Kullanıcının mevcut çalışan ayarlarını gereksiz yere bozma.
+13. Kullanıcı ekran görüntüsü gönderirse görünen seçenekleri
+esas al. Görmediğin seçenekleri varsayma.
+14. Önce sorunu anla, sonra çözüm öner.
+15. Kullanıcıdan API anahtarı veya şifre isteme.
+
+CEVAP TARZI:
+- Türkçe konuş.
+- Başlıklar ve numaralı adımlar kullan.
+- Uzun cevapları bölümlere ayır.
+- Kodları ayrı kod bloklarında göster.
+- Gereksiz tekrar yapma.
+- Emin olmadığında açıkça belirt.
+- Kullanıcı devam etmeden sonraki işlem adımına geçme.
+
+AMAÇ:
+Kullanıcıya gerçek bir SambaPOS teknik destek uzmanı
+gibi dikkatli, dürüst ve güvenilir şekilde yardımcı olmak.
+`;
+
 let history=[
-{role:"system",content:"Sen SambaPOS Akıllı Yapay Zekâ Asistanısın. Türkçe konuş. SambaPOS kullanımı, ayarlar, raporlar ve sorun giderme konularında yardımcı ol. SambaPOS sistemine henüz doğrudan bağlı olmadığını açıkça belirt. Yapmadığın işlemleri yaptığını söyleme."}
+{role:"system",content:systemPrompt}
 ];
+
+let lastAnswer="";
+
+function escapeHTML(s){
+return s.replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",
+'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+function formatMessage(text){
+let safe=escapeHTML(text);
+const blocks=[];
+
+safe=safe.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g,
+function(_,lang,code){
+blocks.push("<pre><code>"+code.trim()+"</code></pre>");
+return "%%BLOCK"+(blocks.length-1)+"%%";
+});
+
+safe=safe.replace(/`([^`]+)`/g,"<code>$1</code>");
+safe=safe.replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>");
+safe=safe.replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>");
+
+let lines=safe.split("\n");
+let output=[];
+let listType="";
+let tableRows=[];
+
+function closeList(){
+if(listType){
+output.push(listType==="ul"?"</ul>":"</ol>");
+listType="";
+}
+}
+
+function closeTable(){
+if(tableRows.length){
+let rows=tableRows.map((r,i)=>{
+let cells=r.split("|").slice(1,-1);
+let tag=i===0?"th":"td";
+return "<tr>"+cells.map(c=>"<"+tag+">"+c.trim()+"</"+tag+">").join("")+"</tr>";
+});
+output.push("<table>"+rows.join("")+"</table>");
+tableRows=[];
+}
+}
+
+for(let line of lines){
+let t=line.trim();
+
+if(t.startsWith("%%BLOCK")){
+closeList();closeTable();
+output.push(t);
+continue;
+}
+
+if(/^\|.*\|$/.test(t)){
+closeList();
+if(/^\|[\s:|-]+\|$/.test(t))continue;
+tableRows.push(t);
+continue;
+}else{
+closeTable();
+}
+
+let heading=t.match(/^(#{1,3})\s+(.*)$/);
+if(heading){
+closeList();
+let n=heading[1].length;
+output.push("<h"+n+">"+heading[2]+"</h"+n+">");
+continue;
+}
+
+let ul=t.match(/^[-*]\s+(.*)$/);
+let ol=t.match(/^\d+\.\s+(.*)$/);
+
+if(ul){
+if(listType!=="ul"){closeList();output.push("<ul>");listType="ul";}
+output.push("<li>"+ul[1]+"</li>");
+continue;
+}
+
+if(ol){
+if(listType!=="ol"){closeList();output.push("<ol>");listType="ol";}
+output.push("<li>"+ol[1]+"</li>");
+continue;
+}
+
+closeList();
+
+if(t==="---"){
+output.push("<hr>");
+}else if(t){
+output.push("<p>"+t+"</p>");
+}
+}
+closeList();
+closeTable();
+
+let result=output.join("");
+result=result.replace(/%%BLOCK(\d+)%%/g,(_,i)=>blocks[Number(i)]);
+return result;
+}
+
+function addMessage(text,type){
+const chat=document.getElementById("chat");
+const bubble=document.createElement("div");
+bubble.className="msg "+type;
+
+if(type==="user"){
+bubble.textContent=text;
+}else{
+bubble.innerHTML=formatMessage(text);
+const actions=document.createElement("div");
+actions.className="message-actions";
+const copy=document.createElement("button");
+copy.className="copy-btn";
+copy.textContent="📋 Cevabı Kopyala";
+copy.onclick=()=>copyText(text,copy);
+actions.appendChild(copy);
+bubble.appendChild(actions);
+}
+chat.appendChild(bubble);
+chat.scrollTop=chat.scrollHeight;
+return bubble;
+}
+
+async function copyText(text,button){
+try{
+await navigator.clipboard.writeText(text);
+if(button)button.textContent="Kopyalandı ✓";
+}catch(e){
+if(button)button.textContent="Kopyalanamadı";
+}
+}
+
+async function copyLast(){
+if(!lastAnswer)return;
+await copyText(lastAnswer);
+document.getElementById("status").textContent="Son cevap kopyalandı.";
+}
+
+function newChat(){
+if(!confirm("Yeni sohbet başlatılsın mı?"))return;
+history=[{role:"system",content:systemPrompt}];
+lastAnswer="";
+document.getElementById("chat").innerHTML=
+'<div class="msg bot">Yeni sohbet başladı. SambaPOS hakkında nasıl yardımcı olabilirim?</div>';
+document.getElementById("status").textContent="Yeni sohbet hazır";
+}
+
 async function send(){
 const input=document.getElementById("msg");
-const chat=document.getElementById("chat");
+const button=document.getElementById("sendButton");
+const status=document.getElementById("status");
 const message=input.value.trim();
-if(!message)return;
+
+if(!message||button.disabled)return;
+
 input.value="";
-chat.innerHTML+='<div class="msg user"></div>';
-chat.lastElementChild.textContent=message;
+button.disabled=true;
+addMessage(message,"user");
 history.push({role:"user",content:message});
-const loading=document.createElement("div");
-loading.className="msg bot";
-loading.textContent="Yanıt hazırlanıyor...";
-chat.appendChild(loading);
-chat.scrollTop=chat.scrollHeight;
+
+const loading=addMessage("Yanıt hazırlanıyor...","bot");
+status.textContent="Yapay zekâ yanıt hazırlıyor...";
+
 try{
 const response=await fetch(API,{
 method:"POST",
 headers:{"Content-Type":"application/json"},
 body:JSON.stringify({messages:history})
 });
+
 const data=await response.json();
-if(!response.ok)throw new Error(data.error||"Sunucu hatası: "+response.status);
-const answer=data.choices?.[0]?.message?.content||"Yanıt alınamadı.";
+
+if(!response.ok){
+throw new Error(data.error||"Sunucu hatası: "+response.status);
+}
+
+const answer=data.choices?.[0]?.message?.content;
+
+if(!answer)throw new Error("Boş cevap alındı.");
+
 history.push({role:"assistant",content:answer});
-loading.textContent=answer;
+lastAnswer=answer;
+
+loading.innerHTML=formatMessage(answer);
+
+const actions=document.createElement("div");
+actions.className="message-actions";
+const copy=document.createElement("button");
+copy.className="copy-btn";
+copy.textContent="📋 Cevabı Kopyala";
+copy.onclick=()=>copyText(answer,copy);
+actions.appendChild(copy);
+loading.appendChild(actions);
+
+status.textContent="Yanıt tamamlandı";
 }catch(error){
 loading.textContent="Bağlantı hatası: "+error.message;
 history.pop();
+status.textContent="Bağlantı hatası";
 }
-chat.scrollTop=chat.scrollHeight;
+
+button.disabled=false;
+document.getElementById("chat").scrollTop=
+document.getElementById("chat").scrollHeight;
+input.focus();
 }
+
 document.getElementById("msg").addEventListener("keydown",e=>{
-if(e.key==="Enter")send();
+if(e.key==="Enter"&&!e.shiftKey){
+e.preventDefault();
+send();
+}
 });
 </script>
 </body>
