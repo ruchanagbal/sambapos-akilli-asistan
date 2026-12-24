@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SambaPOS Akıllı Asistan</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;background:#10141c;color:#f2f4f8;
+font-family:Arial,sans-serif;padding:20px
+}
+.container{max-width:650px;margin:auto}
+header{padding:20px 0;border-bottom:1px solid #303846}
+h1{font-size:23px;margin:0 0 8px}
+small{color:#9ca9ba}
+.status{color:#42d99b;font-size:13px;margin-top:12px}
+.chat{
+margin-top:20px;background:#1b2330;
+border:1px solid #303b4c;border-radius:14px;
+padding:16px;min-height:350px
+}
+.message{
+padding:12px;margin:10px 0;border-radius:10px;
+background:#293547;line-height:1.5
+}
+.user{background:#244d55;margin-left:25px}
+.input-area{display:flex;gap:8px;margin-top:15px}
+input{
+flex:1;min-width:0;padding:14px;border-radius:10px;
+border:1px solid #39475a;background:#202b3a;
+color:white;font-size:15px
+}
+button{
+border:0;border-radius:10px;padding:12px 18px;
+background:#24b98a;color:#071b16;font-weight:bold
+}
+button:disabled{opacity:.5}
+.note{font-size:12px;color:#9ca9ba;margin-top:15px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h1>🤖 SambaPOS Akıllı Asistan</h1>
+<small>Akıllı işletme yönetim merkezi</small>
+<div class="status">● Arayüz hazır</div>
+</header>
+
+<div class="chat" id="chat">
+<div class="message">
+<strong>Asistan</strong><br>
+Merhaba! Ben SambaPOS Akıllı Asistan.
+İşletmeni yönetmene yardımcı olmak için buradayım.
+<br><br>
+Henüz SambaPOS bağlantısı yapılmadı. Şimdilik arayüz test modunda.
+</div>
+</div>
+
+<div class="input-area">
+<input id="msg" placeholder="Bir komut yaz..." />
+<button onclick="send()">Gönder</button>
+</div>
+
+<div class="note">
+Bu sürüm yalnızca arayüz prototipidir.
+SambaPOS bağlantısı ve yapay zekâ entegrasyonu sonraki aşamada eklenecektir.
+</div>
+</div>
+
+<script>
+function send(){
+const input=document.getElementById("msg");
+const chat=document.getElementById("chat");
+const value=input.value.trim();
+if(!value)return;
+
+chat.innerHTML+=`<div class="message user"><strong>Sen</strong><br>${escapeHTML(value)}</div>`;
+chat.innerHTML+=`<div class="message"><strong>Asistan</strong><br>Komutunu aldım. Yapay zekâ ve SambaPOS bağlantısı henüz kurulmadı.</div>`;
+input.value="";
+chat.scrollTop=chat.scrollHeight;
+}
+function escapeHTML(text){
+return text.replace(/[&<>"']/g,function(c){
+return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+});
+}
+document.getElementById("msg").addEventListener("keydown",function(e){
+if(e.key==="Enter")send();
+});
+</script>
+</body>
+</html>
